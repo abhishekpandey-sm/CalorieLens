@@ -1,17 +1,100 @@
 import express, {type Request, type Response, type ErrorRequestHandler, type NextFunction} from "express";
-import multer, {type FileFilterCallback} from "multer";
+import multer, {type FileFilterCallback, MulterError} from "multer";
+import sharp from "sharp";
 
 
 const app = express()
 
 app.use(express.json())
 
-type ErrorCode = 
-    | "UPLOAD_ERROR"
+type ErrorCode =
     | "INVALID_FILE_TYPE"
     | "FILE_TOO_LARGE"
     | "FILE_REQUIRED"
-    | "INTERNAL_SERVER_ERROR"   
+    | "UPLOAD_ERROR"
+    | "INVALID_IMAGE"
+    | "IMAGE_TOO_LARGE"
+    | "INTERNAL_SERVER_ERROR";
+
+type ImageInfo = {
+    format: "jpeg" | "png" | "webp";
+    width: number;
+    height: number;
+    size: number;
+}
+
+const ALLOWED_FORMATS = ["jpeg", "png", "webp"] as const;
+
+const MAX_WIDTH = 6000;
+const MAX_HEIGHT = 6000;
+const MAX_PIXELS = 25_000_000
+
+async function validateImage(
+    buffer : Buffer
+) : Promise<ImageInfo> {
+
+    if( !buffer || buffer.length === 0 ){
+        throw new ApiError(
+            "Image file is empty",
+            400,
+            "FILE_REQUIRED"
+        );
+    }
+
+    try{
+        const image = sharp(buffer, {
+            limitInputPixels: MAX_PIXELS,
+            failOn: "warning"
+        })
+
+        const metadata = await image.metadata();
+
+        if(
+            !metadata.format || !ALLOWED_FORMATS.includes(metadata.format as typeof ALLOWED_FORMATS[number])
+        ) {
+            throw new ApiError(
+                "Only JPEG, PNG and WebP images are supported",
+                415,
+                "INVALID_FILE_TYPE"
+            )
+        }
+
+        if( !metadata.width || !metadata.height ) {
+            throw new ApiError(
+                "Invalid image dimensions",
+                400,
+                "INVALID_IMAGE"
+            )
+        }
+
+        if ( metadata.width > MAX_WIDTH || metadata.height > MAX_HEIGHT || metadata.width * metadata.height > MAX_PIXELS ){
+            throw new ApiError(
+                "Image dimensions are too large",
+                413,
+                "IMAGE_TOO_LARGE"
+            )
+        }
+
+        await image.stats();
+
+        return {
+            format: metadata.format as ImageInfo["format"],
+            width: metadata.width,
+            height: metadata.height,
+            size: buffer.length
+        }
+    } catch(error){
+        if(error instanceof ApiError){
+            throw error;
+        }
+        throw new ApiError(
+            "The uploaded file is not a valid image",
+            400,
+            "INVALID_IMAGE"
+        )
+    }
+
+}
 
 class ApiError extends Error{
     constructor(
@@ -24,7 +107,7 @@ class ApiError extends Error{
     }
 }
 
-const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
         if(err instanceof ApiError){
             return res.status(err.statusCode).json({
                 success: false,
@@ -80,12 +163,14 @@ const upload = multer({
 
 
 
-app.post('/api/upload', upload.single('image'), (req, res, next) => {
+app.post('/api/upload', upload.single('image'), async (req, res, next) => {
     if (!req.file) {
         return next(
             new ApiError("No image was provided", 400, "FILE_REQUIRED")
         )
     }
+
+    const imageInfo = await validateImage(req.file.buffer)
 
     res.json({
         "success": true,
@@ -93,7 +178,7 @@ app.post('/api/upload', upload.single('image'), (req, res, next) => {
         "file": {
             "filename": req.file.originalname,
             "mimeType": req.file.mimetype,
-            "size": req.file.size
+            ...imageInfo
         }
     });
 });
