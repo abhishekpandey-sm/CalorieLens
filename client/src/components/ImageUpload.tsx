@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import "./ImageUpload.css";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -10,17 +10,20 @@ const ALLOWED_TYPES = [
   "image/webp",
 ];
 
-function formatFileSize(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+type Theme = "light" | "dark";
 
 function ImageUpload() {
+  const [theme, setTheme] = useState<Theme>("dark");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -28,26 +31,47 @@ function ImageUpload() {
       return;
     }
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreviewUrl(objectUrl);
+    const url = URL.createObjectURL(selectedFile);
+    setPreviewUrl(url);
 
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
+    return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
+
+  // Temporary upload simulation until backend integration.
+  useEffect(() => {
+    if (!isUploading) return;
+
+    const timer = window.setTimeout(() => {
+      setIsUploading(false);
+      setShowSuccess(true);
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [isUploading]);
+
+  useEffect(() => {
+    if (!showSuccess) return;
+
+    const timer = window.setTimeout(() => {
+      setShowSuccess(false);
+    }, 3000);
+
+    return () => window.clearTimeout(timer);
+  }, [showSuccess]);
 
   function handleFile(file: File | undefined) {
     if (!file) return;
 
     setError("");
+    setShowSuccess(false);
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError("Unsupported format. Please choose a JPEG, PNG or WebP image.");
+      setError("Please choose a JPEG, PNG or WebP image.");
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError("Your image is too large. Maximum allowed size is 5 MB.");
+      setError("The image must be 5 MB or smaller.");
       return;
     }
 
@@ -56,8 +80,6 @@ function ImageUpload() {
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     handleFile(event.target.files?.[0]);
-
-    // Allows selecting the same file again.
     event.target.value = "";
   }
 
@@ -68,55 +90,61 @@ function ImageUpload() {
     handleFile(event.dataTransfer.files?.[0]);
   }
 
-  function handleClear() {
+  function handleRemove() {
     setSelectedFile(null);
     setError("");
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    setShowSuccess(false);
   }
 
-  function handleAnalyze() {
-    setError("Image upload will be connected in the next step.");
+  function handleUpload() {
+    if (!selectedFile || isUploading) return;
+
+    setError("");
+    setShowSuccess(false);
+    setIsUploading(true);
+  }
+
+  function formatFileSize(bytes: number) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   }
 
   return (
-    <main className="page">
-      <header className="topbar">
-        <a className="brand" href="/">
-          <span className="brand-icon">C</span>
-          <span>Calorie<span className="brand-accent">Lens</span></span>
+    <main className="app">
+      <header className="header">
+        <a href="/" className="brand">
+          <span className="brand-mark">C</span>
+          <span>calorielens</span>
         </a>
 
-        <span className="version-badge">BETA</span>
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={() =>
+            setTheme(theme === "dark" ? "light" : "dark")
+          }
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+          aria-pressed={theme === "dark"}
+        >
+          {theme === "dark" ? "☀" : "☾"}
+        </button>
       </header>
 
-      <section className="hero">
-        <div className="hero-badge">
-          <span className="status-dot" />
-          YOUR PERSONAL FOOD ANALYZER
+      <section className="main-content">
+        <div className="page-heading">
+          <p className="eyebrow">YOUR DAILY FOOD JOURNAL</p>
+          <h1>Let's log a meal.</h1>
+          <p className="description">
+            Take a moment to upload a photo of what you're eating.
+            We'll help you understand what's on your plate.
+          </p>
         </div>
 
-        <h1>
-          Understand your food.
-          <br />
-          <span>One picture at a time.</span>
-        </h1>
-
-        <p className="hero-description">
-          Upload a photo of your meal and get ready to explore
-          what's on your plate.
-        </p>
-
-        <div className="upload-card">
+        <section className="upload-card">
           <div className="card-heading">
             <div>
-              <h2>Upload your meal</h2>
-              <p>Choose an image to get started</p>
+              <h2>Meal photo</h2>
+              <p>Add a clear picture of your food.</p>
             </div>
-
-            <div className="image-icon">✦</div>
           </div>
 
           {!selectedFile ? (
@@ -127,43 +155,34 @@ function ImageUpload() {
                 event.preventDefault();
                 setIsDragging(true);
               }}
-              onDragLeave={() => setIsDragging(false)}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                  setIsDragging(false);
+                }
+              }}
               onDrop={handleDrop}
             >
               <input
-                ref={fileInputRef}
                 id="food-image"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileChange}
               />
 
-              <div className="upload-icon">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 16V4" />
-                  <path d="m7 9 5-5 5 5" />
-                  <path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2" />
-                </svg>
-              </div>
-
-              <h3>Drop your image here</h3>
-              <p>or click to browse files</p>
-
-              <span className="browse-button">
-                Choose image
+              <span className="upload-symbol" aria-hidden="true">
+                ↑
               </span>
 
-              <span className="file-restrictions">
-                JPEG · PNG · WebP · Max 5 MB
+              <span className="dropzone-title">
+                Drop your photo here
+              </span>
+
+              <span className="dropzone-description">
+                or <span className="text-link">browse files</span>
+              </span>
+
+              <span className="file-hint">
+                JPEG, PNG or WebP · Up to 5 MB
               </span>
             </label>
           ) : (
@@ -171,16 +190,16 @@ function ImageUpload() {
               {previewUrl && (
                 <img
                   src={previewUrl}
-                  alt="Selected food"
+                  alt="Preview of your meal"
                   className="image-preview"
                 />
               )}
 
-              <div className="file-details">
-                <div className="file-info">
-                  <span className="file-icon">IMG</span>
+              <div className="file-row">
+                <div className="file-details">
+                  <span className="file-symbol">IMG</span>
 
-                  <div className="file-text">
+                  <div className="file-name">
                     <strong>{selectedFile.name}</strong>
                     <span>{formatFileSize(selectedFile.size)}</span>
                   </div>
@@ -189,25 +208,13 @@ function ImageUpload() {
                 <button
                   type="button"
                   className="remove-button"
-                  onClick={handleClear}
-                  aria-label="Remove selected image"
+                  onClick={handleRemove}
+                  disabled={isUploading}
+                  aria-label="Remove image"
                 >
-                  ✕
+                  Remove
                 </button>
               </div>
-
-              <label htmlFor="food-image" className="change-image">
-                Choose a different image
-              </label>
-
-              <input
-                ref={fileInputRef}
-                id="food-image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleFileChange}
-                className="visually-hidden"
-              />
             </div>
           )}
 
@@ -219,24 +226,43 @@ function ImageUpload() {
 
           <button
             type="button"
-            className="analyze-button"
-            disabled={!selectedFile}
-            onClick={handleAnalyze}
+            className="upload-button"
+            onClick={handleUpload}
+            disabled={!selectedFile || isUploading}
           >
-            Analyze my meal
-            <span>→</span>
+            {isUploading ? (
+              <>
+                <span className="spinner" />
+                Uploading...
+              </>
+            ) : (
+              "Upload photo"
+            )}
           </button>
 
           <p className="privacy-note">
-            <span>✦</span>
-            Your image is only used for analysis.
+            Your photo is used only for this analysis.
           </p>
-        </div>
+        </section>
       </section>
 
-      <footer className="footer">
-        Made for better food awareness.
-      </footer>
+      {showSuccess && (
+        <div className="toast" role="status">
+          <span className="success-icon">✓</span>
+          <div>
+            <strong>Upload successful</strong>
+            <p>Your photo is ready for analysis.</p>
+          </div>
+          <button
+            type="button"
+            className="toast-close"
+            onClick={() => setShowSuccess(false)}
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </main>
   );
 }
