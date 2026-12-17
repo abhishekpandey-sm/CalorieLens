@@ -37,18 +37,6 @@ function ImageUpload() {
     return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
 
-  // Temporary upload simulation until backend integration.
-  useEffect(() => {
-    if (!isUploading) return;
-
-    const timer = window.setTimeout(() => {
-      setIsUploading(false);
-      setShowSuccess(true);
-    }, 1200);
-
-    return () => window.clearTimeout(timer);
-  }, [isUploading]);
-
   useEffect(() => {
     if (!showSuccess) return;
 
@@ -96,12 +84,50 @@ function ImageUpload() {
     setShowSuccess(false);
   }
 
-  function handleUpload() {
+  async function uploadFile(file: File){
+    const formData = new FormData()
+    formData.append("image", file)
+
+    const response = await fetch( "http://localhost:4001/api/upload", {
+        method: "POST",
+        body: formData,
+    })
+
+    console.log(response)
+
+    return response
+  } 
+
+  async function handleUpload() {
     if (!selectedFile || isUploading) return;
 
     setError("");
     setShowSuccess(false);
     setIsUploading(true);
+
+    try{
+        const response = await uploadFile(selectedFile)
+
+        const data = await response.json();
+
+        if(!response.ok){
+            throw new Error(data.message || "Upload failed. Please try again")
+        }
+        
+        setShowSuccess(true);
+    } catch(error){
+        if (error instanceof Error){
+            setError(
+                error.message === "Failed to fetch" 
+                ? "Unable to connect to the server. Please try again."
+                : error.message
+            )
+        } else {
+            setError("Something went wrong. Please try again.")
+        } 
+    }  finally {
+        setIsUploading(false);
+    }  
   }
 
   function formatFileSize(bytes: number) {
