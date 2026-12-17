@@ -1,11 +1,16 @@
 import express, {type Request, type Response, type ErrorRequestHandler, type NextFunction} from "express";
 import multer, {type FileFilterCallback, MulterError} from "multer";
 import sharp from "sharp";
+import cors from "cors";
 
 
 const app = express()
 
 app.use(express.json())
+
+app.use(cors({
+    origin: "http://localhost:3000"
+}));
 
 type ErrorCode =
     | "INVALID_FILE_TYPE"
