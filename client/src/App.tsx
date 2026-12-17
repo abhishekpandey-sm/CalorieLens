@@ -1,10 +1,10 @@
-import "./index.css";
-import ImageUpload from "./components/ImageUpload";
+import ImageUpload from "./components/ImageUpload/ImageUpload";
+import "./index.css"
 
-export function App() {
+function App() {
   return (
-    <div className="">
-      <ImageUpload/>
+    <div>
+      <ImageUpload />
     </div>
   );
 }

@@ -1,5 +1,12 @@
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from "react";
 
-import { useEffect, useState, type ChangeEvent, type DragEvent } from "react";
+import { analyzeImage } from "../../lib/api";
+
 import "./ImageUpload.css";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -84,20 +91,6 @@ function ImageUpload() {
     setShowSuccess(false);
   }
 
-  async function uploadFile(file: File){
-    const formData = new FormData()
-    formData.append("image", file)
-
-    const response = await fetch( "http://localhost:4001/api/upload", {
-        method: "POST",
-        body: formData,
-    })
-
-    console.log(response)
-
-    return response
-  } 
-
   async function handleUpload() {
     if (!selectedFile || isUploading) return;
 
@@ -105,29 +98,22 @@ function ImageUpload() {
     setShowSuccess(false);
     setIsUploading(true);
 
-    try{
-        const response = await uploadFile(selectedFile)
-
-        const data = await response.json();
-
-        if(!response.ok){
-            throw new Error(data.message || "Upload failed. Please try again")
-        }
-        
-        setShowSuccess(true);
-    } catch(error){
-        if (error instanceof Error){
-            setError(
-                error.message === "Failed to fetch" 
-                ? "Unable to connect to the server. Please try again."
-                : error.message
-            )
-        } else {
-            setError("Something went wrong. Please try again.")
-        } 
-    }  finally {
-        setIsUploading(false);
-    }  
+    try {
+      await analyzeImage(selectedFile);
+      setShowSuccess(true);
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(
+          error.message === "Failed to fetch"
+            ? "Unable to connect to the server. Please try again."
+            : error.message
+        );
+      } else {
+        setError("Something went wrong. Please try again.");
+      }
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   function formatFileSize(bytes: number) {
@@ -158,7 +144,9 @@ function ImageUpload() {
       <section className="main-content">
         <div className="page-heading">
           <p className="eyebrow">YOUR DAILY FOOD JOURNAL</p>
+
           <h1>Let's log a meal.</h1>
+
           <p className="description">
             Take a moment to upload a photo of what you're eating.
             We'll help you understand what's on your plate.
@@ -182,7 +170,11 @@ function ImageUpload() {
                 setIsDragging(true);
               }}
               onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node
+                  )
+                ) {
                   setIsDragging(false);
                 }
               }}
@@ -259,10 +251,10 @@ function ImageUpload() {
             {isUploading ? (
               <>
                 <span className="spinner" />
-                Uploading...
+                Analyzing...
               </>
             ) : (
-              "Upload photo"
+              "Analyze food"
             )}
           </button>
 
@@ -275,10 +267,12 @@ function ImageUpload() {
       {showSuccess && (
         <div className="toast" role="status">
           <span className="success-icon">✓</span>
+
           <div>
-            <strong>Upload successful</strong>
-            <p>Your photo is ready for analysis.</p>
+            <strong>Analysis successful</strong>
+            <p>Your food analysis is ready.</p>
           </div>
+
           <button
             type="button"
             className="toast-close"
