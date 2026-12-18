@@ -24,7 +24,11 @@ type ApiResponse<T> = {
 };
 
 type ApiErrorResponse = {
-  message?: string;
+    success: false;
+    error?: {
+        code?: string;
+        message?: string;
+    };
 };
 
 const API_URL = "http://localhost:4001/api";
@@ -44,7 +48,7 @@ export async function analyzeImage(file: File): Promise<MealAnalysis> {
     const errorData = result as ApiErrorResponse | null;
 
     throw new Error(
-      errorData?.message || "Upload failed. Please try again."
+        errorData?.error?.message || "Upload failed. Please try again."
     );
   }
 

@@ -5,7 +5,12 @@ import {
   type DragEvent,
 } from "react";
 
-import { analyzeImage } from "../../lib/api";
+import {
+  analyzeImage,
+  type MealAnalysis,
+} from "../../lib/api";
+
+import { MealReport } from "../MealReport/MealReport";
 
 import "./ImageUpload.css";
 
@@ -23,10 +28,10 @@ function ImageUpload() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [analysis, setAnalysis] = useState<MealAnalysis | null>(null);
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -44,21 +49,11 @@ function ImageUpload() {
     return () => URL.revokeObjectURL(url);
   }, [selectedFile]);
 
-  useEffect(() => {
-    if (!showSuccess) return;
-
-    const timer = window.setTimeout(() => {
-      setShowSuccess(false);
-    }, 3000);
-
-    return () => window.clearTimeout(timer);
-  }, [showSuccess]);
-
   function handleFile(file: File | undefined) {
     if (!file) return;
 
     setError("");
-    setShowSuccess(false);
+    setAnalysis(null);
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       setError("Please choose a JPEG, PNG or WebP image.");
@@ -87,20 +82,19 @@ function ImageUpload() {
 
   function handleRemove() {
     setSelectedFile(null);
+    setAnalysis(null);
     setError("");
-    setShowSuccess(false);
   }
 
   async function handleUpload() {
     if (!selectedFile || isUploading) return;
 
     setError("");
-    setShowSuccess(false);
     setIsUploading(true);
 
     try {
-      await analyzeImage(selectedFile);
-      setShowSuccess(true);
+      const result = await analyzeImage(selectedFile);
+      setAnalysis(result);
     } catch (error) {
       if (error instanceof Error) {
         setError(
@@ -116,8 +110,20 @@ function ImageUpload() {
     }
   }
 
+  function handleAnalyzeAnother() {
+    setSelectedFile(null);
+    setAnalysis(null);
+    setError("");
+  }
+
   function formatFileSize(bytes: number) {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function formatQuantity(quantity: number) {
+    return Number.isInteger(quantity)
+      ? quantity.toString()
+      : quantity.toFixed(1);
   }
 
   return (
@@ -143,146 +149,140 @@ function ImageUpload() {
 
       <section className="main-content">
         <div className="page-heading">
-          <p className="eyebrow">YOUR DAILY FOOD JOURNAL</p>
+          <p className="eyebrow">
+            {analysis ? "YOUR MEAL BREAKDOWN" : "YOUR DAILY FOOD JOURNAL"}
+          </p>
 
-          <h1>Let's log a meal.</h1>
+          <h1>
+            {analysis ? "Here's what we found." : "Let's log a meal."}
+          </h1>
 
           <p className="description">
-            Take a moment to upload a photo of what you're eating.
-            We'll help you understand what's on your plate.
+            {analysis
+              ? "Here's an estimate of the nutritional content of your meal."
+              : "Take a moment to upload a photo of what you're eating. We'll help you understand what's on your plate."}
           </p>
         </div>
 
-        <section className="upload-card">
-          <div className="card-heading">
-            <div>
-              <h2>Meal photo</h2>
-              <p>Add a clear picture of your food.</p>
-            </div>
-          </div>
-
-          {!selectedFile ? (
-            <label
-              htmlFor="food-image"
-              className={`dropzone ${isDragging ? "dragging" : ""}`}
-              onDragOver={(event) => {
-                event.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={(event) => {
-                if (
-                  !event.currentTarget.contains(
-                    event.relatedTarget as Node
-                  )
-                ) {
-                  setIsDragging(false);
-                }
-              }}
-              onDrop={handleDrop}
-            >
-              <input
-                id="food-image"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleFileChange}
-              />
-
-              <span className="upload-symbol" aria-hidden="true">
-                ↑
-              </span>
-
-              <span className="dropzone-title">
-                Drop your photo here
-              </span>
-
-              <span className="dropzone-description">
-                or <span className="text-link">browse files</span>
-              </span>
-
-              <span className="file-hint">
-                JPEG, PNG or WebP · Up to 5 MB
-              </span>
-            </label>
-          ) : (
-            <div className="preview-section">
-              {previewUrl && (
-                <img
-                  src={previewUrl}
-                  alt="Preview of your meal"
-                  className="image-preview"
-                />
-              )}
-
-              <div className="file-row">
-                <div className="file-details">
-                  <span className="file-symbol">IMG</span>
-
-                  <div className="file-name">
-                    <strong>{selectedFile.name}</strong>
-                    <span>{formatFileSize(selectedFile.size)}</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className="remove-button"
-                  onClick={handleRemove}
-                  disabled={isUploading}
-                  aria-label="Remove image"
-                >
-                  Remove
-                </button>
+        {!analysis ? (
+          <section className="upload-card">
+            <div className="card-heading">
+              <div>
+                <h2>Meal photo</h2>
+                <p>Add a clear picture of your food.</p>
               </div>
             </div>
-          )}
 
-          {error && (
-            <p className="error-message" role="alert">
-              {error}
-            </p>
-          )}
+            {!selectedFile ? (
+              <label
+                htmlFor="food-image"
+                className={`dropzone ${isDragging ? "dragging" : ""}`}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  if (
+                    !event.currentTarget.contains(
+                      event.relatedTarget as Node
+                    )
+                  ) {
+                    setIsDragging(false);
+                  }
+                }}
+                onDrop={handleDrop}
+              >
+                <input
+                  id="food-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                />
 
-          <button
-            type="button"
-            className="upload-button"
-            onClick={handleUpload}
-            disabled={!selectedFile || isUploading}
-          >
-            {isUploading ? (
-              <>
-                <span className="spinner" />
-                Analyzing...
-              </>
+                <span className="upload-symbol" aria-hidden="true">
+                  ↑
+                </span>
+
+                <span className="dropzone-title">
+                  Drop your photo here
+                </span>
+
+                <span className="dropzone-description">
+                  or <span className="text-link">browse files</span>
+                </span>
+
+                <span className="file-hint">
+                  JPEG, PNG or WebP · Up to 5 MB
+                </span>
+              </label>
             ) : (
-              "Analyze food"
+              <div className="preview-section">
+                {previewUrl && (
+                  <img
+                    src={previewUrl}
+                    alt="Preview of your meal"
+                    className="image-preview"
+                  />
+                )}
+
+                <div className="file-row">
+                  <div className="file-details">
+                    <span className="file-symbol">IMG</span>
+
+                    <div className="file-name">
+                      <strong>{selectedFile.name}</strong>
+                      <span>{formatFileSize(selectedFile.size)}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="remove-button"
+                    onClick={handleRemove}
+                    disabled={isUploading}
+                    aria-label="Remove image"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
             )}
-          </button>
 
-          <p className="privacy-note">
-            Your photo is used only for this analysis.
-          </p>
-        </section>
+            {error && (
+              <p className="error-message" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              className="upload-button"
+              onClick={handleUpload}
+              disabled={!selectedFile || isUploading}
+            >
+              {isUploading ? (
+                <>
+                  <span className="spinner" />
+                  Analyzing...
+                </>
+              ) : (
+                "Analyze food"
+              )}
+            </button>
+
+            <p className="privacy-note">
+              Your photo is used only for this analysis.
+            </p>
+          </section>
+        ) : (
+          <MealReport
+            analysis={analysis}
+            imageUrl={previewUrl!}
+            fileName={selectedFile!.name}
+            onAnalyzeAnother={handleAnalyzeAnother}
+          />
+        )}
       </section>
-
-      {showSuccess && (
-        <div className="toast" role="status">
-          <span className="success-icon">✓</span>
-
-          <div>
-            <strong>Analysis successful</strong>
-            <p>Your food analysis is ready.</p>
-          </div>
-
-          <button
-            type="button"
-            className="toast-close"
-            onClick={() => setShowSuccess(false)}
-            aria-label="Dismiss notification"
-          >
-            ×
-          </button>
-        </div>
-      )}
     </main>
   );
 }

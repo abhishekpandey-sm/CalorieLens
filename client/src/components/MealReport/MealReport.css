@@ -1,0 +1,217 @@
+@media (max-width: 600px) {
+  .results-card {
+    padding: 17px;
+  }
+
+  .macro-grid {
+    gap: 7px;
+  }
+
+  .macro-item {
+    padding: 12px 8px;
+  }
+
+  .macro-item strong {
+    font-size: 17px;
+  }
+}
+
+
+/* Analysis results */
+
+.results-card {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.results-image-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.results-image {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.results-image-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.results-image-details strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.results-image-details span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calorie-summary {
+  padding: 27px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.calorie-value {
+  margin-top: 10px;
+  color: var(--text);
+  font-size: clamp(36px, 8vw, 48px);
+  font-weight: 700;
+  letter-spacing: -2px;
+}
+
+.calorie-value span {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.macro-section,
+.food-list-section {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.macro-section h2,
+.food-list-section h2,
+.analysis-notes h2 {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.macro-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.macro-item {
+  min-width: 0;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.macro-item span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.macro-item strong {
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 650;
+}
+
+.food-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.food-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.food-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.food-item-details {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.food-item-details strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.food-item-details span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.food-item-calories {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.food-item-calories strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.food-item-calories span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.analysis-notes {
+  padding: 22px 0 0;
+}
+
+.analysis-notes ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.analysis-notes li + li {
+  margin-top: 6px;
+}
+
+.analysis-disclaimer {
+  margin: 22px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
