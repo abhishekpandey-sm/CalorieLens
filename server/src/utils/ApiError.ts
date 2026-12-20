@@ -13,9 +13,10 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly statusCode: number,
-    public readonly code: ErrorCode
+    public readonly code: ErrorCode,
+    options?: ErrorOptions
   ) {
-    super(message);
+    super(message, options);
     this.name = "ApiError";
   }
 }

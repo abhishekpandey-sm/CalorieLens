@@ -1,5 +1,5 @@
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, ApiError as GeminiApiError } from "@google/genai";
 import { env } from "../../../config/env";
 import { ApiError } from "../../../utils/ApiError";
 import { AnalysisSchema } from "../../../validators/analysis.schema";
@@ -123,12 +123,18 @@ export const geminiProvider: FoodAnalyzer = {
         throw error;
       }
 
-      console.error("Gemini provider error:", error);
+      const providerStatus = error instanceof GeminiApiError ? error.status : undefined;
+
+        console.error("Gemini provider error:", {
+            providerStatus,
+            error,
+        });
 
       throw new ApiError(
         "Food analysis service is currently unavailable.",
         502,
-        "AI_SERVICE_ERROR"
+        "AI_SERVICE_ERROR",
+        {cause: error}
       );
     }
   },
