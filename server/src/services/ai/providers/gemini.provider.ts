@@ -4,6 +4,9 @@ import { env } from "../../../config/env";
 import { ApiError } from "../../../utils/ApiError";
 import { AnalysisSchema } from "../../../validators/analysis.schema";
 import type { FoodAnalyzer } from "../types";
+import { FOOD_ANALYSIS_PROMPT } from "../prompts/food-analysis.prompt";
+import { classifyProviderError } from "../../../utils/classify-provider-error";
+
 
 const ai = new GoogleGenAI({
   apiKey: env.GEMINI_API_KEY,
@@ -11,28 +14,7 @@ const ai = new GoogleGenAI({
 
 const MODEL = "gemini-3.8-flash";
 
-const prompt = `
-You are a food analysis assistant.
-
-Analyze the food in the provided image.
-
-Identify every visible food item and estimate:
-- Name
-- Quantity
-- Unit
-- Calories in kcal
-- Protein in grams
-- Carbohydrates in grams
-- Fat in grams
-
-Rules:
-1. Estimate portions based on visible evidence.
-2. Do not claim exact nutritional measurements.
-3. Do not invent ingredients that cannot reasonably be identified.
-4. Return non-negative nutritional values.
-5. Include notes about uncertain portions or ingredients.
-6. If no food is identifiable, do not invent food items.
-`;
+const prompt = FOOD_ANALYSIS_PROMPT;
 
 export const geminiProvider: FoodAnalyzer = {
   async analyze(buffer, mimeType) {
@@ -119,23 +101,13 @@ export const geminiProvider: FoodAnalyzer = {
 
       return result.data;
     } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
-      }
+        if (error instanceof ApiError) {
+            throw error;
+        }
 
-      const providerStatus = error instanceof GeminiApiError ? error.status : undefined;
+        console.error("Gemini provider error:", error);
 
-        console.error("Gemini provider error:", {
-            providerStatus,
-            error,
-        });
-
-      throw new ApiError(
-        "Food analysis service is currently unavailable.",
-        502,
-        "AI_SERVICE_ERROR",
-        {cause: error}
-      );
+        throw classifyProviderError("gemini", error);
     }
   },
 };

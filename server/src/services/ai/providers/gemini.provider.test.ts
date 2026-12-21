@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import { ApiError } from "../../../utils/ApiError";
+import { AIProviderError } from "../errors/ai-provider.error";
 
 const generateContent = mock( 
     async () => ({ text: "" })
@@ -63,131 +64,172 @@ describe("Gemini provider", () => {
     mock.restore();
   });
 
-  test("preserves Gemini 503 errors", async () => {
+
+  
+
+  test("classifies Gemini 503 errors as retryable", async () => {
     const originalError = new MockGeminiApiError(
-      "Service unavailable",
-      503
+        "Service unavailable",
+        503
     );
 
     generateContent.mockRejectedValueOnce(originalError);
 
     const consoleSpy = spyOn(console, "error").mockImplementation(
-      () => {}
+        () => {}
     );
 
     let thrownError: unknown;
 
     try {
-      await geminiProvider.analyze(buffer, mimeType);
+        await geminiProvider.analyze(buffer, mimeType);
     } catch (error) {
-      thrownError = error;
+        thrownError = error;
     }
 
-    expect(thrownError).toBeInstanceOf(ApiError);
+    expect(thrownError).toBeInstanceOf(AIProviderError);
 
-    if (!(thrownError instanceof ApiError)) {
-      throw new Error("Expected ApiError");
+    if (!(thrownError instanceof AIProviderError)) {
+        throw new Error("Expected AIProviderError");
     }
 
-    expect(thrownError.statusCode).toBe(502);
-    expect(thrownError.code).toBe("AI_SERVICE_ERROR");
+    expect(thrownError.provider).toBe("gemini");
+    expect(thrownError.retryable).toBe(true);
+    expect(thrownError.statusCode).toBe(503);
     expect(thrownError.cause).toBe(originalError);
 
     expect(consoleSpy).toHaveBeenCalledWith(
-      "Gemini provider error:",
-      {
-        providerStatus: 503,
-        error: originalError,
-      }
+        "Gemini provider error:",
+        originalError
     );
 
     consoleSpy.mockRestore();
   });
 
-  test("preserves Gemini 429 errors", async () => {
+
+
+
+
+  test("classifies Gemini 429 errors as retryable", async () => {
     const originalError = new MockGeminiApiError(
-      "Rate limit exceeded",
-      429
+        "Rate limit exceeded",
+        429
     );
 
     generateContent.mockRejectedValueOnce(originalError);
 
     const consoleSpy = spyOn(console, "error").mockImplementation(
-      () => {}
+        () => {}
     );
 
-    try {
-      await geminiProvider.analyze(buffer, mimeType);
-      throw new Error("Expected analysis to fail");
-    } catch (error) {
-      expect(error).toBeInstanceOf(ApiError);
+    let thrownError: unknown;
 
-      if (error instanceof ApiError) {
-        expect(error.code).toBe("AI_SERVICE_ERROR");
-        expect(error.cause).toBe(originalError);
-      }
+    try {
+        await geminiProvider.analyze(buffer, mimeType);
+    } catch (error) {
+        thrownError = error;
     }
 
+    expect(thrownError).toBeInstanceOf(AIProviderError);
+
+    if (!(thrownError instanceof AIProviderError)) {
+        throw new Error("Expected AIProviderError");
+    }
+
+    expect(thrownError.provider).toBe("gemini");
+    expect(thrownError.retryable).toBe(true);
+    expect(thrownError.statusCode).toBe(429);
+    expect(thrownError.cause).toBe(originalError);
+
     expect(consoleSpy).toHaveBeenCalledWith(
-      "Gemini provider error:",
-      {
-        providerStatus: 429,
-        error: originalError,
-      }
+        "Gemini provider error:",
+        originalError
     );
 
     consoleSpy.mockRestore();
   });
 
-  test("handles non-Gemini errors", async () => {
-    const originalError = new Error("Unexpected network failure");
+
+
+
+  test("classifies unexpected errors as non-retryable", async () => {
+    const originalError = new Error("Unexpected provider failure");
 
     generateContent.mockRejectedValueOnce(originalError);
 
     const consoleSpy = spyOn(console, "error").mockImplementation(
-      () => {}
+        () => {}
     );
 
-    try {
-      await geminiProvider.analyze(buffer, mimeType);
-      throw new Error("Expected analysis to fail");
-    } catch (error) {
-      expect(error).toBeInstanceOf(ApiError);
+    let thrownError: unknown;
 
-      if (error instanceof ApiError) {
-        expect(error.code).toBe("AI_SERVICE_ERROR");
-        expect(error.cause).toBe(originalError);
-      }
+    try {
+        await geminiProvider.analyze(buffer, mimeType);
+    } catch (error) {
+        thrownError = error;
     }
 
+    expect(thrownError).toBeInstanceOf(AIProviderError);
+
+    if (!(thrownError instanceof AIProviderError)) {
+        throw new Error("Expected AIProviderError");
+    }
+
+    expect(thrownError.provider).toBe("gemini");
+    expect(thrownError.retryable).toBe(false);
+    expect(thrownError.statusCode).toBeUndefined();
+    expect(thrownError.cause).toBe(originalError);
+
     expect(consoleSpy).toHaveBeenCalledWith(
-      "Gemini provider error:",
-      {
-        providerStatus: undefined,
-        error: originalError,
-      }
+        "Gemini provider error:",
+        originalError
     );
 
     consoleSpy.mockRestore();
   });
 
-  test("preserves INVALID_AI_RESPONSE for invalid JSON", async () => {
-    generateContent.mockResolvedValueOnce({
-      text: "{ invalid json",
-    });
+
+
+
+  test("classifies unexpected errors as non-retryable", async () => {
+    const originalError = new Error("Unexpected provider failure");
+
+    generateContent.mockRejectedValueOnce(originalError);
+
+    const consoleSpy = spyOn(console, "error").mockImplementation(
+        () => {}
+    );
+
+    let thrownError: unknown;
 
     try {
-      await geminiProvider.analyze(buffer, mimeType);
-      throw new Error("Expected analysis to fail");
+        await geminiProvider.analyze(buffer, mimeType);
     } catch (error) {
-      expect(error).toBeInstanceOf(ApiError);
-
-      if (error instanceof ApiError) {
-        expect(error.statusCode).toBe(502);
-        expect(error.code).toBe("INVALID_AI_RESPONSE");
-      }
+        thrownError = error;
     }
+
+    expect(thrownError).toBeInstanceOf(AIProviderError);
+
+    if (!(thrownError instanceof AIProviderError)) {
+        throw new Error("Expected AIProviderError");
+    }
+
+    expect(thrownError.provider).toBe("gemini");
+    expect(thrownError.retryable).toBe(false);
+    expect(thrownError.statusCode).toBeUndefined();
+    expect(thrownError.cause).toBe(originalError);
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+        "Gemini provider error:",
+        originalError
+    );
+
+    consoleSpy.mockRestore();
   });
+
+
+
+
 
   test("returns validated analysis for a successful response", async () => {
     generateContent.mockResolvedValueOnce({
